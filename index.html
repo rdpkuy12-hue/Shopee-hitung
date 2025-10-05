@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kalkulator Biaya Shopee — Clone</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;max-width:1000px;margin:24px auto;padding:16px;color:#111}
+    h1{margin:0 0 8px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type="number"],select{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px}
+    .controls{display:flex;gap:8px;margin-top:8px}
+    button{padding:10px 12px;border:0;border-radius:8px;background:#0b79d0;color:#fff;cursor:pointer}
+    button.secondary{background:#666}
+    .result{background:#f7f9fc;border:1px solid #e6eef9;padding:12px;border-radius:8px;margin-top:12px}
+    .line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #eee;font-size:15px}
+    .note{font-size:13px;color:#444;margin-top:10px}
+    .full{grid-column:1/-1}
+    .small{font-size:13px;color:#666}
+  </style>
+</head>
+<body>
+  <h1>Kalkulator Biaya Shopee — (Clone sederhana)</h1>
+  <div class="small">Versi clone • Logika dasar mengacu ke ketentuan pada halaman sumber.</div>
+
+  <div class="grid">
+    <div>
+      <label>Harga Produk (Rp)</label>
+      <input id="price" type="number" value="100000" min="0" />
+      <label>Diskon Penjual (Rp)</label>
+      <input id="sellerDiscount" type="number" value="0" min="0" />
+      <label>Voucher Penjual (Rp)</label>
+      <input id="sellerVoucher" type="number" value="0" min="0" />
+      <label>Cashback Koin Ditanggung Penjual (Rp)</label>
+      <input id="cashbackSeller" type="number" value="0" min="0" />
+    </div>
+    <div>
+      <label>Status Penjual</label>
+      <select id="sellerStatus">
+        <option value="star">Star / Star+</option>
+        <option value="nonstar">Non-Star</option>
+      </select>
+      <label>Jumlah Pesanan</label>
+      <select id="orderCount">
+        <option value="1">≤ 50 Pesanan</option>
+        <option value="51">> 50 Pesanan</option>
+      </select>
+      <label>Biaya Admin (%)</label>
+      <input id="adminPercent" type="number" value="2.5" step="0.1" min="0" />
+    </div>
+    <div>
+      <label>Ikut Promo XTRA?</label>
+      <select id="promoXtra">
+        <option value="no">Tidak</option>
+        <option value="yes">Ya</option>
+      </select>
+      <label>Bergabung sebelum 1 Juli 2025?</label>
+      <select id="joinedBefore">
+        <option value="no">Tidak</option>
+        <option value="yes">Ya</option>
+      </select>
+    </div>
+    <div>
+      <label>Ikut GO XTRA?</label>
+      <select id="goXtra">
+        <option value="no">Tidak</option>
+        <option value="yes">Ya</option>
+      </select>
+      <label>Kategori GO XTRA</label>
+      <select id="goCategory">
+        <option value="0.02">2%</option>
+        <option value="0.03">3%</option>
+        <option value="0.05">5%</option>
+      </select>
+    </div>
+    <div class="full">
+      <div class="controls">
+        <button id="calcBtn">Hitung</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+      <div class="result" id="resultBox">
+        <div class="line"><div>Harga Final:</div><div id="finalPrice">Rp0</div></div>
+        <div class="line"><div>Biaya Admin:</div><div id="adminFee">Rp0</div></div>
+        <div class="line"><div>Biaya GO XTRA:</div><div id="goFee">Rp0</div></div>
+        <div class="line"><div>Biaya Promo XTRA:</div><div id="promoFee">Rp0</div></div>
+        <div class="line"><div>Biaya Proses:</div><div id="processFee">Rp0</div></div>
+        <div class="line" style="font-weight:700;border-bottom:0"><div>Total Biaya:</div><div id="totalFee">Rp0</div></div>
+        <div class="line" style="font-weight:700;border-bottom:0"><div>Dana Diterima:</div><div id="received">Rp0</div></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function toRupiah(n){n=Math.round(n);return 'Rp'+n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function parseFloatSafe(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function calc(){
+  const price=parseFloatSafe('price');
+  const sellerDiscount=parseFloatSafe('sellerDiscount');
+  const sellerVoucher=parseFloatSafe('sellerVoucher');
+  const cashbackSeller=parseFloatSafe('cashbackSeller');
+  let finalPrice=price-sellerDiscount-sellerVoucher-cashbackSeller;
+  if(finalPrice<0)finalPrice=0;
+  const adminPct=parseFloatSafe('adminPercent')/100;
+  let adminFee=finalPrice*adminPct;
+  const processFee=1250;
+  const promo=document.getElementById('promoXtra').value==='yes';
+  const joinedBefore=document.getElementById('joinedBefore').value==='yes';
+  let promoFee=0;
+  if(promo){const rate=joinedBefore?0.01:0.02;const cap=joinedBefore?10000:20000;promoFee=Math.min(finalPrice*rate,cap);}
+  const go=document.getElementById('goXtra').value==='yes';
+  const goRate=parseFloat(document.getElementById('goCategory').value);
+  let goFee=0;if(go){goFee=Math.min(finalPrice*goRate,20000);}
+  const totalFee=adminFee+goFee+promoFee+processFee;
+  const received=finalPrice-totalFee;
+  document.getElementById('finalPrice').innerText=toRupiah(finalPrice);
+  document.getElementById('adminFee').innerText=toRupiah(adminFee);
+  document.getElementById('goFee').innerText=toRupiah(goFee);
+  document.getElementById('promoFee').innerText=toRupiah(promoFee);
+  document.getElementById('processFee').innerText=toRupiah(processFee);
+  document.getElementById('totalFee').innerText=toRupiah(totalFee);
+  document.getElementById('received').innerText=toRupiah(Math.max(received,0));
+}
+document.getElementById('calcBtn').addEventListener('click',calc);
+document.getElementById('resetBtn').addEventListener('click',()=>{document.getElementById('price').value=100000;document.getElementById('sellerDiscount').value=0;document.getElementById('sellerVoucher').value=0;document.getElementById('cashbackSeller').value=0;document.getElementById('adminPercent').value=2.5;document.getElementById('promoXtra').value='no';document.getElementById('goXtra').value='no';document.getElementById('joinedBefore').value='no';calc();});
+calc();
+</script>
+</body></html>
